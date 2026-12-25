@@ -191,6 +191,27 @@ function addChat(t){let d=document.createElement('div');d.innerText=t;$('chatBox
 function sendChat(){let t=$('chatText').value.trim();if(!t)return;$('chatText').value='';
 if(client&&client.connected)client.publish('bluemonia904dem/chat',JSON.stringify({u:user,t:t}));
 else addChat('System: Not connected yet.')}
+function houseParty(){if(money<2000){msg('House party is ₦2,000.');return}
+money-=2000;$('thing').innerText='🎉 🎂 🎶';$('player').className='dance';
+msg('🎉 House party! Music, food, cake and dancing with friends!');
+if(client&&client.connected)client.publish('bluemonia904dem/chat',
+JSON.stringify({u:'System',t:user+' started a house party! Come and dance!'}));saveGame()}
+function danceComp(){$('player').className='dance';
+if(Math.random()<.6){money+=5000;msg('💃🏾 You won the dance competition! ₦5,000!')}
+else msg('💃🏾 Ah, another dancer won. Try again!');saveGame()}
+function birthdayParty(){if(money<1500){msg('Birthday party is ₦1,500.');return}
+money-=1500;hunger=100;$('thing').innerText='🎂 🎈 🎁';
+msg('🎂 Happy birthday! Cake, balloons, gifts and friends!');saveGame()}
+function dressShop(){if(money<2500){msg('Fine dress is ₦2,500.');return}
+money-=2500;$('player').innerText='💃🏾';$('thing').innerText='👗 👠 👜';
+msg('👗 You bought a fine dress and shoes. You look beautiful!');saveGame()}
+function friendHouse(){$('thing').innerText='🏡 🍲 📺';hunger=Math.min(100,hunger+30);
+msg('🏡 You went to your best friend house. You ate, watched TV and played games.');update()}
+function hotelParty(){if(money<4000){msg('Hotel party is ₦4,000.');return}
+money-=4000;hunger=100;$('thing').innerText='🏨 🎉 🍗';$('player').className='dance';
+msg('🏨 Hotel party! Eat, dance, watch TV, play games, then sleep well.');
+if(client&&client.connected)client.publish('bluemonia904dem/chat',
+JSON.stringify({u:'System',t:user+' started a hotel party!'}));saveGame()}
 function logoutUser(){localStorage.removeItem('b904_user');location.reload()}
 if(user)showGuide();
 </script></body></html>
