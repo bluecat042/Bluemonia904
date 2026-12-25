@@ -214,4 +214,47 @@ if(client&&client.connected)client.publish('bluemonia904dem/chat',
 JSON.stringify({u:'System',t:user+' started a hotel party!'}));saveGame()}
 function logoutUser(){localStorage.removeItem('b904_user');location.reload()}
 if(user)showGuide();
-</script></body></html>
+</script><!-- NEW CODE: Mic + Phrases + Hug -->
+<div id="bubble904" style="background:white;border-radius:20px;padding:15px;margin:10px;font-size:20px;text-align:center">Hello my friend!</div>
+<div id="people904" style="font-size:80px;text-align:center">👧 🤝 👦</div>
+<div style="text-align:center">
+<button onclick="hug904()">🤗 Hug</button>
+<button onclick="hold904()">🤝 Hold Hands</button>
+<button onclick="dance904()">💃 Dance</button><br>
+<button onclick="mic904()">🎤 Mic - Talk</button>
+<button onclick="show904()">💬 Message Phrases</button>
+</div>
+<div id="phrases904" style="display:none;text-align:center"></div>
+
+<script>
+let phrases904=[
+"Good morning boss!","I am ready to work","Let me type on the computer","Please send me the file","Meeting time, everybody come!","We finished the work!","Great job team!","Time to go home",
+"Wait for me!","Come here please","That is so funny!","I am hungry, let's eat","Let's take a picture!","Where are you going?","I am coming now","Thank you so much",
+"I love you so much","Hold my hand","Give me a hug","You make me happy","You are my best friend","Let's dance together",
+"Let's go shopping!","Wow, this dress is beautiful!","How much is this?","I want to buy this one","Do you have another colour?","This bag is so cute!","Let's try these shoes","Thank you, bye bye!"
+];
+function say904(t){
+document.getElementById("bubble904").innerText=t;
+let v=new SpeechSynthesisUtterance(t);v.pitch=1.5;speechSynthesis.speak(v);
+}
+function show904(){
+let box=document.getElementById("phrases904");
+box.style.display=box.style.display=="block"?"none":"block";
+box.innerHTML="";
+phrases904.forEach(function(p){
+let b=document.createElement("button");b.innerText=p;
+b.onclick=function(){say904(p)};box.appendChild(b);
+});
+}
+function hug904(){document.getElementById("people904").innerText="👧🤗👦";say904("Give me a hug")}
+function hold904(){document.getElementById("people904").innerText="👧 🤝 👦";say904("Hold my hand")}
+function dance904(){document.getElementById("people904").innerText="💃 🕺";say904("Let's dance together")}
+function mic904(){
+let R=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!R){alert("Mic not working, use Message Phrases");return}
+let r=new R();r.lang="en-US";
+r.onresult=function(e){say904(e.results[0][0].transcript)};
+r.start();document.getElementById("bubble904").innerText="Listening... talk now 🎤";
+}
+</script>
+<!-- END NEW CODE --></body></html>
