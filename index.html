@@ -365,4 +365,67 @@ function checkRotate904(){
 window.addEventListener("resize",checkRotate904);
 checkRotate904();
 </script>
-<!-- END JOINED CODE --></body></html>
+<!-- END JOINED CODE --><!-- NEW REAL 3D 904 -->
+<style>*{user-select:none;touch-action:none;margin:0}</style>
+<div id="new904" style="position:fixed;inset:0;z-index:10000;background:skyblue"></div>
+<div id="rot904" style="display:none;position:fixed;inset:0;z-index:10002;background:black;color:white;text-align:center;padding-top:40%;font-size:24px">📱➡️ Rotate phone sideways</div>
+<div id="pad904" style="position:fixed;inset:0;z-index:10001;pointer-events:none">
+ <div style="position:absolute;left:15px;bottom:15px;pointer-events:auto;text-align:center">
+  <button ontouchstart="d904.z=-1" ontouchend="d904.z=0">⬆️</button><br>
+  <button ontouchstart="d904.x=-1" ontouchend="d904.x=0">⬅️</button>
+  <button ontouchstart="d904.z=1" ontouchend="d904.x=0;d904.z=0">⬇️</button>
+  <button ontouchstart="d904.x=1" ontouchend="d904.x=0">➡️</button>
+ </div>
+ <button id="run904b" style="position:absolute;right:15px;bottom:15px;pointer-events:auto">🏃 Run</button>
+</div>
+<script>
+let d904={x:0,z:0},sp904=0.08;
+run904b.onclick=()=>sp904=sp904==0.08?0.18:0.08;
+let sc904=new THREE.Scene();sc904.background=new THREE.Color(0x87ceeb);
+let ca904=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);
+let re904=new THREE.WebGLRenderer();re904.setSize(innerWidth,innerHeight);
+new904.appendChild(re904.domElement);
+// ground + road for ground, no flying
+let gr904=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshBasicMaterial({color:0x2e8b57}));
+gr904.rotation.x=-Math.PI/2;sc904.add(gr904);
+let rd904=new THREE.Mesh(new THREE.PlaneGeometry(6,60),new THREE.MeshBasicMaterial({color:0x333333}));
+rd904.rotation.x=-Math.PI/2;rd904.position.y=0.01;sc904.add(rd904);
+// houses sit for ground
+function house904(x,z,c){
+ let h=new THREE.Group();
+ let b=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),new THREE.MeshBasicMaterial({color:c}));b.position.y=1.5;h.add(b);
+ let r=new THREE.Mesh(new THREE.ConeGeometry(3.2,1.5,4),new THREE.MeshBasicMaterial({color:0x8b0000}));r.position.y=3.7;r.rotation.y=Math.PI/4;h.add(r);
+ let door=new THREE.Mesh(new THREE.BoxGeometry(0.8,1.6,0.1),new THREE.MeshBasicMaterial({color:0x5a2d0c}));door.position.set(0,0.8,2.05);h.add(door);
+ h.position.set(x,0,z);sc904.add(h);
+}
+house904(-7,-5,0xffe4b5);house904(7,-8,0xffc0cb);house904(-7,5,0xadd8e6);house904(7,3,0xfffacd);
+// real girl: head, body, hand, leg
+let girl2=new THREE.Group();
+function part904(w,h,d,c,x,y){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,0);girl2.add(m);return m;}
+let head2=new THREE.Mesh(new THREE.SphereGeometry(0.32,16,16),new THREE.MeshBasicMaterial({color:0x8d5524}));head2.position.y=1.85;girl2.add(head2);
+let hair2=new THREE.Mesh(new THREE.SphereGeometry(0.35,16,16),new THREE.MeshBasicMaterial({color:0}));hair2.position.set(0,1.98,-0.08);girl2.add(hair2);
+part904(0.6,0.7,0.35,0xff1493,0,1.25); // top
+let armL=part904(0.18,0.65,0.18,0x8d5524,-0.42,1.25);
+let armR=part904(0.18,0.65,0.18,0x8d5524,0.42,1.25);
+let legL=part904(0.22,0.85,0.22,0x0000cd,-0.18,0.45);
+let legR=part904(0.22,0.85,0.22,0x0000cd,0.18,0.45);
+sc904.add(girl2);
+function loop904(){
+ requestAnimationFrame(loop904);
+ let straight=innerHeight>innerWidth;
+ rot904.style.display=straight?"block":"none";
+ pad904.style.display=straight?"none":"block";
+ if(d904.x||d904.z){
+   girl2.position.x+=d904.x*sp904;girl2.position.z+=d904.z*sp904;
+   girl2.rotation.y=Math.atan2(d904.x,d904.z);
+   let s=Math.sin(Date.now()/130)*0.7;
+   legL.rotation.x=s;legR.rotation.x=-s;armL.rotation.x=-s;armR.rotation.x=s;
+ }else{legL.rotation.x=legR.rotation.x=armL.rotation.x=armR.rotation.x=0;}
+ ca904.position.set(girl2.position.x,5,girl2.position.z+8);
+ ca904.lookAt(girl2.position.x,1,girl2.position.z);
+ re904.render(sc904,ca904);
+}
+loop904();
+addEventListener("resize",()=>{ca904.aspect=innerWidth/innerHeight;ca904.updateProjectionMatrix();re904.setSize(innerWidth,innerHeight);});
+</script>
+<!-- END NEW 3D --></body></html>
