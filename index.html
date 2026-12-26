@@ -1,1 +1,311 @@
-
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bluemonia 904</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>*{margin:0;user-select:none;touch-action:none;font-family:Arial}
+button{font-size:22px;padding:10px;border-radius:50%;border:none;background:#ffffffcc;min-width:56px;min-height:56px}
+.hud{position:fixed;z-index:5;color:white;text-shadow:1px 1px 2px black}
+#title904{top:38px;left:50%;transform:translateX(-50%);font-size:27px;font-weight:bold;white-space:nowrap}
+#gps{left:8px;top:8px;background:#e8f5e9;border:3px solid white;border-radius:12px}
+#gpsText{left:8px;top:118px;background:#000a;padding:4px;border-radius:8px;font-size:12px;max-width:140px}
+#time{left:8px;top:150px}#life{left:50%;top:8px;transform:translateX(-50%);background:#0008;padding:6px;border-radius:10px;font-size:13px;white-space:nowrap}
+#topR{right:8px;top:8px}#msg{right:8px;top:80px;background:white;color:black;padding:8px;border-radius:12px;display:none;max-width:250px}
+#joy{left:25px;bottom:25px;width:150px;height:150px;border-radius:50%;background:#ffffff44;border:3px solid white}
+#stick{position:absolute;left:45px;top:45px;width:60px;height:60px;border-radius:50%;background:white}
+#padR{right:12px;bottom:12px;text-align:center}.pedal{border-radius:18px;width:78px;height:105px;font-size:15px}
+#menu{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);background:white;padding:20px;border-radius:20px;display:none;text-align:center;max-width:92%}
+#menu button{border-radius:12px;margin:5px;background:pink;font-size:16px;min-height:48px}
+#rotate{position:fixed;inset:0;z-index:20;background:black;color:white;display:none;text-align:center;padding-top:40%;font-size:24px}
+</style></head><body>
+<div id="rotate">Rotate your phone sideways<br><span style="filter:hue-rotate(200deg)">😈</span> Bluemonia 904</div>
+<div class="hud" id="title904"><span style="filter:hue-rotate(200deg)">😈</span> Bluemonia 904 <span style="filter:hue-rotate(200deg)">😈</span></div>
+<canvas id="gps" class="hud" width="120" height="105"></canvas>
+<div class="hud" id="gpsText">GPS: Choose a place</div><div class="hud" id="time">08:00</div>
+<div class="hud" id="life">Life <span id="hp">100</span>% Food <span id="food">100</span>% ₦<span id="money">21000</span> Fuel <span id="fuel">100</span>% <span id="childInfo"></span> ⭐<span id="stars">0</span></div>
+<div class="hud" id="topR"><button onclick="phone()">📱</button> <button onclick="phrases()">🗣️</button> <button onclick="familyMenu()">❤️</button> <button onclick="switchPlayer()">🔄</button></div>
+<div class="hud" id="msg"></div><div class="hud" id="joy"><div id="stick"></div></div>
+<div class="hud" id="padR"></div><div id="menu"></div>
+<script>
+let d={x:0,z:0},inCar=false,inside=false,run=false,gas=false,brake=false,carSpeed=0,carAngle=0,dancing=0,fighting=0;
+let hp=100,food=100,fuel=100,money=+localStorage.getItem('bluemoniaMoney')||21000,mins=480,lastEat=480,myJob=null,workDays=0,stars=0;
+let married=false,hasBaby=false,childAge=0,childName='Rosemary',controllingChild=false;
+let colliders=[],movingCars=[],bots=[],classmates=[],streetLights=[],dest=null,destName='',mission=null;
+document.getElementById('money').innerText=money;
+let sc=new THREE.Scene();sc.background=new THREE.Color(0x87ceeb);
+let ca=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
+let re=new THREE.WebGLRenderer({antialias:true});re.setSize(innerWidth,innerHeight);document.body.appendChild(re.domElement);
+function box(p,w,h,dep,c,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,dep),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m}
+function ball(p,r,c,x,y,z){let m=new THREE.Mesh(new THREE.SphereGeometry(r,18,18),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m}
+function cyl(p,r1,r2,h,c,x,y,z){let m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,18),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m}
+let ground=new THREE.Mesh(new THREE.PlaneGeometry(160,300),new THREE.MeshBasicMaterial({color:0x2e8b57}));ground.rotation.x=-Math.PI/2;sc.add(ground);
+let road=new THREE.Mesh(new THREE.PlaneGeometry(8,300),new THREE.MeshBasicMaterial({color:0x333333}));road.rotation.x=-Math.PI/2;road.position.y=.01;sc.add(road);
+let beach=new THREE.Mesh(new THREE.PlaneGeometry(80,35),new THREE.MeshBasicMaterial({color:0xf4e2a0}));beach.rotation.x=-Math.PI/2;beach.position.set(0,.02,92);sc.add(beach);
+let sea=new THREE.Mesh(new THREE.PlaneGeometry(80,30),new THREE.MeshBasicMaterial({color:0x1e90ff}));sea.rotation.x=-Math.PI/2;sea.position.set(0,.03,118);sc.add(sea);
+let lines=[];for(let i=0;i<40;i++){let l=new THREE.Mesh(new THREE.PlaneGeometry(.25,2),new THREE.MeshBasicMaterial({color:0xffffff}));l.rotation.x=-Math.PI/2;l.position.y=.02;sc.add(l);lines.push(l)}
+let sun=ball(sc,3,0xffff00,30,35,-60);
+for(let i=0;i<12;i++){let cl=new THREE.Group();for(let j=0;j<3;j++)ball(cl,2,0xffffff,j*2.4,0,0);cl.position.set(-40+Math.random()*80,25+Math.random()*8,-90+Math.random()*180);sc.add(cl)}
+function building(x,z,c,floors){let h=new THREE.Group();box(h,6,floors*2.6,6,c,0,floors*1.3,0);
+ let r=new THREE.Mesh(new THREE.ConeGeometry(4.8,1.6,4),new THREE.MeshBasicMaterial({color:0x8b0000}));r.position.y=floors*2.6+.8;r.rotation.y=Math.PI/4;h.add(r);
+ for(let f=0;f<floors;f++)for(let w=-1;w<2;w++)box(h,1,1.1,.1,0xadd8e6,w*1.8,1.4+f*2.6,3.05);
+ h.position.set(x,0,z);sc.add(h);colliders.push({x:x,z:z,w:6.6,d:6.6});return h}
+let myHouse=building(-9,-6,0xffe4b5,2);let door=box(myHouse,1.1,2,.15,0x5a2d0c,0,1,3.1);
+let colors=[0xadd8e6,0xffc0cb,0xfffacd,0xe6e6fa,0xffdab9,0xb0e0e6,0xf0fff0,0xffe4e1];
+for(let z=-80;z<=80;z+=16){if(z!=-6)building(-10,z,colors[Math.abs(z/16)%8],2+(Math.abs(z)%3));building(10,z+8,colors[Math.abs(z/16+3)%8],2+(Math.abs(z+1)%3))}
+let tower=new THREE.Group();tower.position.set(14,0,-45);sc.add(tower);box(tower,9,30,9,0x4169e1,0,15,0);
+for(let f=0;f<10;f++)for(let w=-1;w<2;w++)box(tower,1.6,1.6,.1,0xbfefff,w*2.6,2+f*2.8,4.55);
+box(tower,7,1.5,.2,0xffff00,0,31,4.5);colliders.push({x:14,z:-45,w:9.6,d:9.6});
+let hospital=building(-11,-52,0xffffff,4);box(hospital,2,.6,.2,0xff0000,0,10.8,3.1);box(hospital,.6,2,.2,0xff0000,0,10.8,3.1);
+building(11,-70,0xff69b4,3);building(11,26,0xffa500,2);building(-11,38,0x00aa00,1);
+building(-11,55,0xffff99,2);building(11,55,0xc0c0c0,3);building(11,-25,0x00008b,2);
+let church=building(-11,-85,0xffffff,3);box(church,.4,2.4,.4,0xffff00,0,9.5,0);box(church,1.4,.4,.4,0xffff00,0,9.8,0);
+for(let z=-80;z<=80;z+=20){cyl(sc,.09,.09,4.5,0x555555,5,2.25,z);streetLights.push(ball(sc,.32,0x888888,5,4.6,z))}
+for(let i=0;i<70;i++){let x=(Math.random()<.5?-1:1)*(6+Math.random()*18),z=-100+Math.random()*180;ball(sc,.8+Math.random(),0x006400,x,.9,z);cyl(sc,.14,.18,1.2,0x5a2d0c,x,.4,z)}
+let room=new THREE.Group();room.position.set(100,0,0);sc.add(room);
+let floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshBasicMaterial({color:0xdeb887}));floor.rotation.x=-Math.PI/2;floor.position.y=.02;room.add(floor);
+box(room,12,4,.3,0xffe4e1,0,2,-6);box(room,.3,4,12,0xffe4e1,-6,2,0);box(room,.3,4,12,0xffe4e1,6,2,0);
+box(room,3,.4,4,0xff69b4,-3.5,.3,-3);box(room,1,.25,.8,0xffffff,-4.2,.65,-4.4);box(room,1,.25,.8,0xffffff,-2.8,.65,-4.4);
+box(room,2,.5,3,0xadd8e6,3.8,.35,-3);box(room,.8,.25,.6,0xffffff,3.8,.7,-4.2);
+box(room,3,.2,1.5,0x8b4513,3,.8,1);box(room,2.5,1.5,.15,0x111111,0,2,-5.8);box(room,2,.8,1,0x4169e1,2,.5,3);
+function person(shirt,pants,isBot,hairColor){let p=new THREE.Group();let skin=0x8d5524;
+ ball(p,.34,skin,0,1.88,0);ball(p,.07,skin,-.34,1.88,0);ball(p,.07,skin,.34,1.88,0);
+ ball(p,.055,0xffffff,-.13,1.94,.3);ball(p,.055,0xffffff,.13,1.94,.3);
+ ball(p,.03,0,-.13,1.94,.35);ball(p,.03,0,.13,1.94,.35);ball(p,.04,skin,0,1.84,.34);
+ let mouth=ball(p,.07,0xff5577,0,1.72,.3);mouth.scale.set(1.4,.45,.5);
+ ball(p,.09,0xffaaaa,-.22,1.78,.27);ball(p,.09,0xffaaaa,.22,1.78,.27);
+ let hair=ball(p,.37,hairColor||0x111111,0,2.03,-.07);hair.scale.set(1,.82,1);p.userData.hair=hair;
+ cyl(p,.16,.2,.5,hairColor||0x111111,0,1.68,-.28);cyl(p,.11,.13,.22,skin,0,1.52,0);
+ p.userData.top=cyl(p,.27,.34,.72,shirt,0,1.16,0);cyl(p,.34,.52,.42,pants,0,.72,0);
+ function limb(x,y){let g=new THREE.Group();g.position.set(x,y,0);cyl(g,.085,.075,.62,skin,0,-.3,0);ball(g,.09,skin,0,-.64,0);p.add(g);return g}
+ p.userData.armL=limb(-.4,1.42);p.userData.armR=limb(.4,1.42);
+ ball(p,.16,shirt,-.4,1.46,0);ball(p,.16,shirt,.4,1.46,0);
+ function leg(x){let g=new THREE.Group();g.position.set(x,.62,0);cyl(g,.11,.09,.58,skin,0,-.28,0);let shoe=ball(g,.13,0x111111,0,-.6,.07);shoe.scale.set(1,.55,1.5);p.add(g);return g}
+ p.userData.legL=leg(-.17);p.userData.legR=leg(.17);
+ if(isBot)p.userData.dot=ball(p,.16,0xffff00,0,2.55,0);
+ sc.add(p);return p}
+let girl=person(0xff1493,0x4169e1,false,0x111111);
+let husband=person(0x4169e1,0x222222,false,0x111111);husband.position.set(-5,0,-2);
+let grandma=person(0x800080,0x333333,false,0xcccccc);grandma.position.set(-7,0,4);
+let child=person(0xffff00,0xff69b4,false,0x5a2d0c);child.visible=false;child.scale.set(.42,.42,.42);
+box(child,.55,.7,.25,0xff0000,0,1.2,-.42);box(child,.35,.3,.2,0x00ffff,.45,.75,.25);
+let active=girl;
+// ROSEMARY CLASSMATES: 5 nice, 5 bullies, at school
+let niceNames=['Grace','Faith','Joy','Esther','Deborah'];
+let bullyNames=['Kemi','Zainab','Rita','Sandra','Tola'];
+let niceTalk=['Rosemary, you are my best friend!','Let us play together at break time!','I will help you with your homework.','Your backpack is beautiful!','Come and sit with me, Rosemary.'];
+let bullyTalk=['Rosemary, give me your lunch!','Ha ha, Rosemary cannot play with us!','Move away, Rosemary!','I will take your pencil!','Rosemary is too small!'];
+let hairColors=[0x111111,0x5a2d0c,0xff69b4,0x4169e1,0x800080,0xffa500];
+for(let i=0;i<10;i++){
+ let isBully=i>=5;
+ let mate=person(isBully?0xff0000:0x00aa66,0x00008b,true,hairColors[i%6]);
+ mate.scale.set(.62,.62,.62);
+ mate.position.set(-14+(i%5)*2.2,0,48+Math.floor(i/5)*3);
+ box(mate,.5,.65,.22,isBully?0x111111:0xff69b4,0,1.2,-.42); // school bag
+ mate.userData.name=isBully?bullyNames[i-5]:niceNames[i];
+ mate.userData.bully=isBully;
+ mate.userData.homeX=mate.position.x;mate.userData.homeZ=mate.position.z;
+ classmates.push(mate);
+}
+let teacher=person(0x800080,0x111111,true,0x111111);teacher.position.set(-9,0,52);
+teacher.userData.name='Mrs. Adeyemi';
+let dog=new THREE.Group();let db=ball(dog,.32,0xffffff,0,.38,0);db.scale.set(1,.8,1.4);
+ball(dog,.22,0xffffff,0,.55,.42);ball(dog,.07,0,0,.52,.63);ball(dog,.1,0x8b4513,-.16,.72,.35);ball(dog,.1,0x8b4513,.16,.72,.35);
+dog.position.set(1.2,0,1.5);sc.add(dog);
+let botNames=['Ada','Tunde','Blessing','Chidi','Funmi','Segun','Ngozi','Ibrahim','Yetunde','Emeka','Aisha','Bola'];
+let botTalk=['Hello! Welcome to Bluemonia 904.','I work on computers at the skyscraper.','Your family is beautiful.','I am a bot. The yellow dot shows it.','Your dog is so cute!'];
+for(let i=0;i<12;i++){let bot=person(colors[i%8],colors[(i+3)%8],true,hairColors[i%6]);
+ if(i<6){let x=i%2?6.5:-6.5,z=-24+i*9;bot.position.set(x,0,z);bot.rotation.y=i%2?-Math.PI/2:Math.PI/2;
+  box(sc,1.4,.15,.8,0x8b4513,x+(i%2?-.8:.8),.8,z);box(sc,.8,.6,.05,0x00ffff,x+(i%2?-.85:.85),1.3,z);bot.userData.work=true}
+ else{bot.position.set(Math.random()<.5?-4.8:4.8,0,-50+i*10);bot.userData.dir=Math.random()<.5?1:-1}
+ bot.userData.name=botNames[i];bots.push(bot)}
+function makeCar(x,z,c,move){let car=new THREE.Group();
+ box(car,1.9,.55,3.6,c,0,.55,0);box(car,1.65,.45,1.5,0x87ceeb,0,1.12,-.2);
+ box(car,.35,.2,.1,0xffff00,-.6,.6,1.85);box(car,.35,.2,.1,0xffff00,.6,.6,1.85);
+ [[-.95,-1.2],[.95,-1.2],[-.95,1.2],[.95,1.2]].forEach(p=>{let w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.25,16),new THREE.MeshBasicMaterial({color:0}));w.rotation.z=Math.PI/2;w.position.set(p[0],.38,p[1]);car.add(w)});
+ car.position.set(x,0,z);sc.add(car);if(move)movingCars.push(car);return car}
+let car=makeCar(2,4,0xff0000,false);
+makeCar(-2,-18,0x0000ff,true);makeCar(2,-35,0xffff00,true);makeCar(-2,22,0x00aa00,true);makeCar(5,-8,0xff69b4,false);
+let schoolBus=makeCar(-3,58,0xffff00,false);schoolBus.scale.set(1.2,1.2,1.6);
+let joy=document.getElementById('joy'),stick=document.getElementById('stick');
+function joyMove(e){let r=joy.getBoundingClientRect(),x=e.touches[0].clientX-(r.left+75),y=e.touches[0].clientY-(r.top+75);
+ let len=Math.hypot(x,y);if(len>50){x=x/len*50;y=y/len*50}stick.style.left=(45+x)+'px';stick.style.top=(45+y)+'px';d.x=x/50;d.z=y/50}
+joy.addEventListener('touchstart',joyMove);joy.addEventListener('touchmove',joyMove);
+joy.addEventListener('touchend',()=>{d.x=0;d.z=0;stick.style.left='45px';stick.style.top='45px'});
+function blocked(x,z,isCar){if(inside)return x<94.5||x>105.5||z<-5.5||z>5.5;
+ for(let c of colliders)if(Math.abs(x-c.x)<c.w/2+.4&&Math.abs(z-c.z)<c.d/2+.4)return true;
+ if(!isCar&&Math.abs(x-car.position.x)<1.4&&Math.abs(z-car.position.z)<2.2)return true;return false}
+function say(t){let m=document.getElementById('msg');m.innerText=t;m.style.display='block';setTimeout(()=>m.style.display='none',5500)}
+function voice(t,pitch){try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.pitch=pitch||1.2;speechSynthesis.speak(u)}catch(e){}}
+function speak(t,pitch){say(t);voice(t,pitch)}
+function childSpeak(t){if(childAge<3)speak(childName+': Goo goo, ga ga, mama!',1.9);else speak(childName+': '+t,1.7)}
+function phrases(){showMenu('<h3>Say it out loud</h3><button onclick="speak(\'Hello everyone!\',1.4);closeMenu()">Hello</button><button onclick="speak(\'I love my family!\',1.4);closeMenu()">I Love My Family</button><br><button onclick="closeMenu()">Close</button>')}
+function familyMenu(){showMenu('<h3>Family</h3>'+
+ (married?'<p>Husband: Daniel ❤️</p>':'<button onclick="marry()">Marry Daniel ❤️</button>')+
+ (married&&!hasBaby?'<br><button onclick="goHospitalBaby()">Go to Hospital for Baby 🏥</button>':'')+
+ (hasBaby?'<p>'+childName+', age '+childAge+'</p><button onclick="switchPlayer()">Control '+(controllingChild?'Mother':'Rosemary')+'</button><button onclick="birthdayParty()">Birthday 🎂</button><br><button onclick="childSchool()">School 🎒</button><button onclick="homework()">Homework 📚</button><button onclick="fightSkill()">Fighting 🥋</button><br><button onclick="classmatesList()">Classmates 👧</button><button onclick="reportCard()">Report Card 📄</button><br><button onclick="cook()">Cook 🍲</button><button onclick="goChurch()">Church ⛪</button><button onclick="goBeach()">Beach 🏖️</button>':'')+
+ '<br><button onclick="grandmaTalk()">Grandma 👵</button><button onclick="closeMenu()">Close</button>')}
+function classmatesList(){showMenu('<h3>Rosemary Classmates</h3><p>😊 Nice: Grace, Faith, Joy, Esther, Deborah</p><p>😠 Bullies: Kemi, Zainab, Rita, Sandra, Tola</p><p>Teacher: Mrs. Adeyemi</p><button onclick="childSchool()">Go to School</button><button onclick="closeMenu()">Close</button>')}
+function reportCard(){closeMenu();speak('Mrs. Adeyemi: Rosemary report card. Stars: '+stars+'. She is a good girl in class.',1.1)}
+function birthdayParty(){closeMenu();dancing=240;speak('Happy birthday to you! Happy birthday to Rosemary! You are '+childAge+' years old!',1.3);
+ setTimeout(()=>childSpeak('Thank you Mummy and Daddy!'),4000)}
+function homework(){let a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8),ans=a+b;
+ showMenu('<h3>Homework 📚</h3><p>Rosemary, what is '+a+' + '+b+'?</p><button onclick="homeworkAnswer('+(ans-1)+','+ans+')">'+(ans-1)+'</button><button onclick="homeworkAnswer('+ans+','+ans+')">'+ans+'</button><button onclick="homeworkAnswer('+(ans+2)+','+ans+')">'+(ans+2)+'</button>')}
+function homeworkAnswer(chose,ans){closeMenu();if(chose==ans){stars++;document.getElementById('stars').innerText=stars;childSpeak('Yes! I earned a star! Grace helped me!')}
+ else childSpeak('Wrong. The answer is '+ans+'.')}
+function cook(){closeMenu();food=100;speak('Mummy is cooking jollof rice for the family.',1.4)}
+function goChurch(){closeMenu();setGPS(-11,-85,'Church')}
+function goBeach(){closeMenu();setGPS(0,92,'Beach');childSpeak('Beach! Splash splash!')}
+function grandmaTalk(){closeMenu();speak('Grandma: God bless Rosemary and your family.',.9)}
+function marry(){if(Math.hypot(girl.position.x-husband.position.x,girl.position.z-husband.position.z)>5){say('Walk near Daniel.');closeMenu();return}
+ married=true;closeMenu();speak('Daniel: I love you. We are married now!',.8)}
+function goHospitalBaby(){closeMenu();setGPS(-11,-52,'Hospital');
+ if(Math.hypot(girl.position.x+11,girl.position.z+52)>9){speak('Daniel, take me to the hospital. Follow the GPS.',1.4);return}
+ speak('Nurse: Welcome. Daniel, please wait here.',1);
+ setTimeout(()=>{hasBaby=true;childAge=0;child.visible=true;child.position.set(girl.position.x+1,0,girl.position.z+1);updateChild();
+  speak('Nurse: Congratulations! Here is your baby Rosemary, in a blanket.',1)},4000)}
+function updateChild(){let s=.42+Math.min(childAge,12)*.045;child.scale.set(s,s,s);
+ document.getElementById('childInfo').innerText=hasBaby?childName+' '+childAge+'y':''}
+function switchPlayer(){if(!hasBaby)return say('No child yet.');
+ controllingChild=!controllingChild;active=controllingChild?child:girl;pads();
+ speak(controllingChild?'Now you control Rosemary.':'Now you control the mother.',1.2)}
+function childSchool(){closeMenu();setGPS(-11,50,'School');childSpeak('Mummy, I am going to school to see Grace and Faith!')}
+function hugFamily(){closeMenu();speak('Family hug!',1.3)}
+function fightSkill(){closeMenu();fighting=120;childSpeak('Do not mess with me!');
+ let bully=classmates.find(b=>b.userData.bully&&Math.hypot(child.position.x-b.position.x,child.position.z-b.position.z)<5);
+ if(bully){bully.position.x=bully.userData.homeX+4;bully.position.z=bully.userData.homeZ+4;
+  speak(bully.userData.name+': Sorry Rosemary! I will not bully you again!',1.6);
+  setTimeout(()=>speak('Mrs. Adeyemi: Good girl Rosemary, but tell teacher next time.',1.1),3500)}
+ else{let near=bots.find(b=>Math.hypot(child.position.x-b.position.x,child.position.z-b.position.z)<4);
+  if(near)near.position.z+=6}}
+function setGPS(x,z,name){dest={x:x,z:z};destName=name;voice('GPS. Go to '+name,1);say('GPS set: '+name)}
+function addMoney(n){money+=n;localStorage.setItem('bluemoniaMoney',money);document.getElementById('money').innerText=money}
+function drawGPS(t){let c=document.getElementById('gps'),g=c.getContext('2d');g.fillStyle='#c8e6c9';g.fillRect(0,0,120,105);
+ g.fillStyle='#555';g.fillRect(52,0,16,105);
+ function px(x){return 60+(x-t.position.x)*1.2}function pz(z){return 52+(z-t.position.z)*1.2}
+ g.fillStyle='#8d6e63';colliders.forEach(b=>g.fillRect(px(b.x)-4,pz(b.z)-4,8,8));
+ g.font='12px Arial';g.fillText('🏠',px(-9)-6,pz(-6));g.fillText('🏢',px(14)-6,pz(-45));g.fillText('🏥',px(-11)-6,pz(-52));g.fillText('🏫',px(-11)-6,pz(55));g.fillText('⛪',px(-11)-6,pz(-85));g.fillText('🏖️',px(0)-6,pz(92));
+ g.fillStyle='yellow';bots.forEach(b=>{g.beginPath();g.arc(px(b.position.x),pz(b.position.z),3,0,7);g.fill()});
+ classmates.forEach(b=>{g.fillStyle=b.userData.bully?'red':'green';g.beginPath();g.arc(px(b.position.x),pz(b.position.z),3,0,7);g.fill()});
+ if(dest){g.strokeStyle='blue';g.lineWidth=3;g.beginPath();g.moveTo(60,52);g.lineTo(px(dest.x),pz(dest.z));g.stroke();g.fillText('📍',px(dest.x)-6,pz(dest.z));
+  let dist=Math.round(Math.hypot(dest.x-t.position.x,dest.z-t.position.z)*100);
+  document.getElementById('gpsText').innerText=destName+' '+dist+'m';
+  if(dist<600){document.getElementById('gpsText').innerText='Arrived at '+destName;
+   if(destName=='School'){speak('Mrs. Adeyemi: Good morning Rosemary! Class, say hello!',1.1);
+    setTimeout(()=>speak('Grace: Hello Rosemary! Faith: Hello! Joy: Hello!',1.7),3500)}
+   if(destName=='Church')speak('We are in church. Amen.',1.2);
+   if(destName=='Beach')childSpeak('Wow, the beach!');
+   if(mission&&destName=='Delivery'){addMoney(5000);mission=null}
+   dest=null;voice('You have arrived',1)}}
+ g.fillStyle='red';g.beginPath();g.arc(60,52,6,0,7);g.fill()}
+function phone(){showMenu('<h3>Phone</h3><button onclick="startMission()">Delivery ₦5,000</button><br><button onclick="familyMenu()">Family ❤️</button><button onclick="closeMenu()">Close</button>')}
+function startMission(){mission=true;setGPS(6,active.position.z+(Math.random()<.5?-40:40),'Delivery');closeMenu()}
+function shop(){setGPS(11,26,'Shop');if(Math.hypot(active.position.x-11,active.position.z-26)>8)return say('Follow GPS to shop.');
+ showMenu('<h3>Shop</h3><button onclick="buyCloth()">Blue Top ₦2,000</button>')}
+function buyCloth(){if(money<2000)return say('Not enough money.');addMoney(-2000);girl.userData.top.material.color.setHex(0x0000ff);closeMenu()}
+function fuelStation(){setGPS(-11,38,'Fuel Station');if(Math.hypot(car.position.x+11,car.position.z-38)>9)return say('Drive to fuel station.');
+ if(money<1000)return say('Fuel is ₦1,000.');addMoney(-1000);fuel=100;say('Fuel full.')}
+function talkBot(){
+ let mate=classmates.find(b=>Math.hypot(active.position.x-b.position.x,active.position.z-b.position.z)<3.5);
+ if(mate){let talk=mate.userData.bully?bullyTalk[Math.floor(Math.random()*bullyTalk.length)]:niceTalk[Math.floor(Math.random()*niceTalk.length)];
+  speak(mate.userData.name+(mate.userData.bully?' (Bully): ':' (Nice): ')+talk,1.7);return}
+ if(Math.hypot(active.position.x-teacher.position.x,active.position.z-teacher.position.z)<3.5){speak('Mrs. Adeyemi: Rosemary is a good girl. Do your homework.',1.1);return}
+ let near=bots.find(b=>Math.hypot(active.position.x-b.position.x,active.position.z-b.position.z)<3.5);
+ if(near)speak(near.userData.name+' says: '+botTalk[Math.floor(Math.random()*botTalk.length)],1);else say('Walk near a yellow dot.')}
+function showMenu(h){let m=document.getElementById('menu');m.innerHTML=h;m.style.display='block'}
+function closeMenu(){document.getElementById('menu').style.display='none'}
+function pads(){let R=document.getElementById('padR');
+ if(inCar)R.innerHTML='<button onclick="speak(\'Beep beep!\',1.6)">📯</button> <button class="pedal" ontouchstart="brake=true" ontouchend="brake=false">BRAKE</button> <button class="pedal" style="background:#90ee90" ontouchstart="gas=true" ontouchend="gas=false">GAS</button><br><button onclick="fuelStation()">⛽</button> <button onclick="exitCar()">Exit</button>';
+ else if(inside)R.innerHTML='<button onclick="exitHouse()">🚪</button><br><button onclick="sleep()">🛏️</button> <button onclick="cook()">🍲</button>'+(controllingChild?' <button onclick="fightSkill()">🥋</button>':'');
+ else R.innerHTML='<button onclick="talkBot()">💬</button> <button onclick="run=!run">🏃</button> <button onclick="enterCar()">🚗</button><br><button onclick="enterHouse()">🏠</button> <button onclick="company()">🏢</button> <button onclick="restaurant()">🍽️</button> <button onclick="shop()">🛍️</button>'+(controllingChild?'<br><button onclick="fightSkill()">🥋</button>':'')}
+function enterCar(){if(Math.hypot(active.position.x-car.position.x,active.position.z-car.position.z)<3.5){inCar=true;active.visible=false;dog.visible=false;carAngle=car.rotation.y;pads()}else say('Walk near red car.')}
+function exitCar(){inCar=false;carSpeed=0;active.visible=true;dog.visible=true;active.position.set(car.position.x+2.2,0,car.position.z);pads()}
+function enterHouse(){setGPS(-9,-3,'House');if(Math.hypot(active.position.x+9,active.position.z+2.9)<4){door.rotation.y=-1.6;setTimeout(()=>{inside=true;girl.position.set(100,0,4);husband.position.set(98.5,0,4);if(hasBaby)child.position.set(101.5,0,4);dog.position.set(102,0,5);door.rotation.y=0;pads()},700)}else say('Follow GPS to house.')}
+function exitHouse(){inside=false;girl.position.set(-9,0,-1);husband.position.set(-7.5,0,-1);if(hasBaby)child.position.set(-10.5,0,-1);dog.position.set(-8,0,0);pads()}
+let salaries={'Coding':150000,'Nurse':80000,'Singer':50000};
+function company(){setGPS(14,-45,'Skyscraper Company');if(myJob){work();return}
+ showMenu('<h3>Skyscraper Company</h3><button onclick="apply(\'Coding\')">Coding ₦150,000 Highest</button><br><button onclick="apply(\'Nurse\')">Nurse ₦80,000</button><button onclick="apply(\'Singer\')">Singer ₦50,000</button>')}
+function apply(j){showMenu('<p>Come back tomorrow for '+j+' interview.</p>');setTimeout(()=>{speak('Okay, I understand.',1.4);closeMenu();myJob=j},1800)}
+function work(){workDays++;if(myJob=='Nurse'){nursePatient();return}
+ showMenu('<h3>'+myJob+' Day '+workDays+' of 5</h3><button onclick="payCheck()">Work</button>')}
+function nursePatient(){let cases=[['a headache','medicine'],['a broken leg and needs surgery','surgery']];
+ let c=cases[Math.floor(Math.random()*cases.length)];voice('Patient: I have '+c[0],.9);
+ showMenu('<h3>Hospital Day '+workDays+' of 5</h3><p>Patient: I have '+c[0]+'.</p><button onclick="treat(\''+c[1]+'\',\'medicine\')">Give Medicine</button><button onclick="treat(\''+c[1]+'\',\'surgery\')">Do Surgery</button>')}
+function treat(correct,chose){if(correct==chose)speak('Thank you nurse, I feel better.',1);showMenu('<p>'+(correct==chose?'Patient is better.':'Wrong, needed '+correct)+'</p><button onclick="payCheck()">Next</button>')}
+function payCheck(){closeMenu();if(workDays>=5){addMoney(salaries[myJob]);speak('Salary paid!',1.4);workDays=0}else say('Day '+workDays+' of 5.')}
+function restaurant(){setGPS(11,-70,'Restaurant');if(Math.hypot(active.position.x-11,active.position.z+70)>8&&Math.hypot(car.position.x-11,car.position.z+70)>8)return say('Follow GPS.');
+ showMenu('<h3>What meal?</h3><button onclick="order(\'Jollof Rice\')">Jollof Rice</button><button onclick="order(\'Cake\')">Cake</button>')}
+function order(f){voice('Waiter: I will bring your '+f+' in three minutes.',1);showMenu('<p>Bringing '+f+'. Wait 3 minutes.</p><p id="wait"></p>');let s=180,t=setInterval(()=>{s--;let w=document.getElementById('wait');if(w)w.innerText=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s<=0){clearInterval(t);food=100;lastEat=mins;closeMenu();speak('Enjoy your '+f+'.',1)}},1000)}
+function kneel(p,on){p.scale.y=on?.62:(p==child?.42+Math.min(childAge,12)*.045:1);p.userData.armL.rotation.x=on?-2.6:0;p.userData.armR.rotation.x=on?-2.6:0}
+function sleep(){
+ if(hasBaby)child.position.set(103.8,child.scale.y*.6,-3);
+ girl.position.set(96.5,.55,-3);husband.position.set(95,.55,-3);
+ say('Night. Wait 2 minutes.');let s=120;
+ let t=setInterval(()=>{s--;
+  if(s==30&&hasBaby&&childAge>=3&&Math.random()<.5){
+    clearInterval(t);child.position.set(103.8,0,-1);childSpeak('Mummy! Daddy! I had a nightmare! I am crying!');
+    setTimeout(()=>{child.position.set(97.5,0,-2);girl.position.set(96.5,0,-2);husband.position.set(95.5,0,-2);
+      speak('Come here Rosemary. Do not cry.',1.4);
+      setTimeout(()=>{speak('Let us all kneel down and pray.',.8);kneel(girl,true);kneel(husband,true);kneel(child,true);
+        setTimeout(()=>{speak('Dear God, protect Rosemary. Give her sweet dreams. Amen.',1.2);
+          setTimeout(()=>{kneel(girl,false);kneel(husband,false);kneel(child,false);
+            childSpeak('Amen. I feel better now.');childAge++;updateChild();mins=420;
+            setTimeout(birthdayParty,3000)},4000)},2500)},3500)},3000);
+    return;
+  }
+  if(s<=0){clearInterval(t);mins=420;girl.position.set(100,0,0);husband.position.set(98.5,0,0);
+   if(hasBaby){childAge++;updateChild();child.position.set(100,0,1.5);
+     if(childAge<3)speak('Good morning Rosemary! You are '+childAge+' years old.',1.4);
+     else if(childAge==3)childSpeak('Mummy! I can talk now! I am three years old!');
+     else childSpeak('Mummy! Good morning! I am '+childAge+'! I had a happy dream!');
+     setTimeout(birthdayParty,4500);
+   }else speak('Good morning!',1.4);
+  }},1000)}
+pads();
+setInterval(()=>{mins=(mins+1)%1440;document.getElementById('time').innerText=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
+ let night=mins<360||mins>1140;sc.background.setHex(night?0x0b1026:0x87ceeb);sun.visible=!night;
+ streetLights.forEach(l=>l.material.color.setHex(night?0xffff88:0x888888));
+ if(mins-lastEat>300){food=Math.max(0,food-1);if(!food)hp=Math.max(0,hp-1)}
+ document.getElementById('hp').innerText=hp;document.getElementById('food').innerText=food;document.getElementById('fuel').innerText=Math.round(fuel)},1000);
+// classmates talk when Rosemary is near school
+setInterval(()=>{if(hasBaby&&childAge>=3&&Math.abs(child.position.z-50)<12){
+ let mate=classmates[Math.floor(Math.random()*10)];
+ let talk=mate.userData.bully?bullyTalk[Math.floor(Math.random()*bullyTalk.length)]:niceTalk[Math.floor(Math.random()*niceTalk.length)];
+ speak(mate.userData.name+': '+talk,1.7)}},9000);
+function follow(person,target,dist,speed){let dx=target.position.x+dist-person.position.x,dz=target.position.z+dist-person.position.z,dist2=Math.hypot(dx,dz);
+ if(dist2>.5){person.position.x+=dx/dist2*speed;person.position.z+=dz/dist2*speed;person.rotation.y=Math.atan2(dx,dz);
+  let s=Math.sin(Date.now()/140)*.6;person.userData.legL.rotation.x=s;person.userData.legR.rotation.x=-s}}
+function loop(){requestAnimationFrame(loop);document.getElementById('rotate').style.display=innerHeight>innerWidth?'block':'none';
+ let t=inCar?car:active;
+ if(inCar){
+   if(gas&&fuel>0){carSpeed=Math.min(carSpeed+.008,.45);fuel=Math.max(0,fuel-.03)}
+   if(brake)carSpeed=Math.max(carSpeed-.02,-.15);
+   if(!gas&&!brake)carSpeed*=.97;
+   carAngle-=d.x*.04*(carSpeed>=0?1:-1);
+   let nx=car.position.x+Math.sin(carAngle)*carSpeed,nz=car.position.z+Math.cos(carAngle)*carSpeed;
+   if(!blocked(nx,car.position.z,true))car.position.x=nx;else carSpeed=0;
+   if(!blocked(car.position.x,nz,true))car.position.z=nz;else carSpeed=0;
+   car.rotation.y=carAngle;
+ }else if(fighting>0){fighting--;child.userData.armL.rotation.x=Math.sin(Date.now()/60)*2.5;child.userData.armR.rotation.x=-Math.sin(Date.now()/60)*2.5;child.userData.legR.rotation.x=Math.sin(Date.now()/80)*1.8}
+ else if(dancing>0){dancing--;active.rotation.y+=.15;active.userData.armL.rotation.x=Math.sin(Date.now()/100)*2;active.userData.armR.rotation.x=-Math.sin(Date.now()/100)*2}
+ else{let sp=run?.2:.1;
+   if(Math.abs(d.x)>.1||Math.abs(d.z)>.1){let nx=active.position.x+d.x*sp,nz=active.position.z+d.z*sp;
+    if(!blocked(nx,active.position.z,false))active.position.x=nx;
+    if(!blocked(active.position.x,nz,false))active.position.z=nz;
+    active.rotation.y=Math.atan2(d.x,d.z);
+    let s=Math.sin(Date.now()/130)*.7;active.userData.legL.rotation.x=s;active.userData.legR.rotation.x=-s;active.userData.armL.rotation.x=-s;active.userData.armR.rotation.x=s}
+   else active.userData.legL.rotation.x=active.userData.legR.rotation.x=0}
+ if(!inCar&&!inside){
+   if(married)follow(husband,girl,-1.6,.07);
+   if(hasBaby&&!controllingChild)follow(child,girl,1.4,.06);
+   if(hasBaby&&controllingChild)follow(girl,child,-1.6,.07);
+   if(dog.visible)follow(dog,active,1.1,.08);
+ }
+ classmates.forEach((b,i)=>{b.position.y=Math.abs(Math.sin(Date.now()/300+i))*.06;
+  if(b.userData.dot)b.userData.dot.position.y=2.55+Math.sin(Date.now()/300+i)*.08});
+ bots.forEach(b=>{let s=Math.sin(Date.now()/150)*.6;
+  if(b.userData.work){b.userData.armL.rotation.x=-.9+s*.3;b.userData.armR.rotation.x=-.9-s*.3}
+  else{b.position.z+=b.userData.dir*.03;if(Math.abs(b.position.z)>85)b.userData.dir*=-1;b.rotation.y=b.userData.dir>0?0:Math.PI;b.userData.legL.rotation.x=s;b.userData.legR.rotation.x=-s}
+  if(b.userData.dot)b.userData.dot.position.y=2.55+Math.sin(Date.now()/300)*.08});
+ movingCars.forEach((c,i)=>{c.position.z+=i%2?.12:-.12;if(c.position.z>90)c.position.z=-90;if(c.position.z<-90)c.position.z=90});
+ if(!inside){ground.position.z=t.position.z;road.position.z=t.position.z;sun.position.z=t.position.z-60;lines.forEach((l,i)=>{l.position.z=t.position.z-80+((i*4-t.position.z%4+4)%160)});drawGPS(t)}
+ ca.position.set(t.position.x,inside?4:6,t.position.z+(inside?7:9));ca.lookAt(t.position.x,1,t.position.z);re.render(sc,ca)}
+loop();addEventListener('resize',()=>{ca.aspect=innerWidth/innerHeight;ca.updateProjectionMatrix();re.setSize(innerWidth,innerHeight)});
+</script></body></html>
