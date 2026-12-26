@@ -304,4 +304,65 @@ ren904.render(scene904,cam904);
 }
 loop904();
 </script>
-<!-- END 3D --></body></html>
+<!-- END 3D --><!-- SMOOTH WALK + CONTROLS INSIDE 904 -->
+<div id="rotate904" style="display:none;position:fixed;inset:0;background:black;color:white;z-index:9999;text-align:center;padding-top:40%;font-size:24px">
+📱➡️ Rotate your phone<br>Turn it sideways to play 904
+</div>
+
+<div id="controls904" style="position:fixed;inset:0;z-index:9998;pointer-events:none;display:none">
+  <div style="position:absolute;left:20px;bottom:20px;pointer-events:auto;text-align:center">
+    <button ontouchstart="dir904.z=-1" ontouchend="dir904.z=0" onmousedown="dir904.z=-1" onmouseup="dir904.z=0">⬆️</button><br>
+    <button ontouchstart="dir904.x=-1" ontouchend="dir904.x=0" onmousedown="dir904.x=-1" onmouseup="dir904.x=0">⬅️</button>
+    <button ontouchstart="dir904.z=1" ontouchend="dir904.z=0" onmousedown="dir904.z=1" onmouseup="dir904.z=0">⬇️</button>
+    <button ontouchstart="dir904.x=1" ontouchend="dir904.x=0" onmousedown="dir904.x=1" onmouseup="dir904.x=0">➡️</button>
+  </div>
+  <div style="position:absolute;right:20px;bottom:20px;pointer-events:auto;text-align:right">
+    <button id="run904">🏃 Run: OFF</button><br>
+    <button onclick="enterBus904()">🚌 Bus</button>
+    <button onclick="enterHouse904()">🏠 House</button><br>
+    <button onclick="mic904()">🎤</button>
+    <button onclick="show904()">💬</button>
+    <button onclick="hug904()">🤗</button>
+  </div>
+</div>
+
+<script>
+let dir904={x:0,z:0};
+let speed904=0.08;
+document.getElementById("run904").onclick=function(){
+  if(speed904==0.08){speed904=0.18;this.innerText="🏃 Run: ON";}
+  else{speed904=0.08;this.innerText="🏃 Run: OFF";}
+};
+// girl not just box: head + hair
+if(typeof girl904!=="undefined"){
+  let head904=new THREE.Mesh(new THREE.SphereGeometry(0.35,16,16),new THREE.MeshBasicMaterial({color:0x8d5524}));
+  head904.position.y=1; girl904.add(head904);
+  let hair904=new THREE.Mesh(new THREE.SphereGeometry(0.38,16,16),new THREE.MeshBasicMaterial({color:0x000000}));
+  hair904.position.set(0,1.15,-0.1); girl904.add(hair904);
+}
+function smooth904(){
+  requestAnimationFrame(smooth904);
+  if(typeof girl904!=="undefined"){
+    girl904.position.x+=dir904.x*speed904;
+    girl904.position.z+=dir904.z*speed904;
+    if(dir904.x||dir904.z){
+      girl904.rotation.y=Math.atan2(dir904.x,dir904.z);
+      girl904.position.y=0.7+Math.abs(Math.sin(Date.now()/150))*0.1;
+    }
+  }
+}
+smooth904();
+function checkRotate904(){
+  let straight=window.innerHeight>window.innerWidth;
+  document.getElementById("rotate904").style.display=straight?"block":"none";
+  document.getElementById("controls904").style.display=straight?"none":"block";
+  let g=document.getElementById("game3d904");
+  if(g&&!straight){
+    g.style.position="fixed";g.style.inset="0";
+    g.style.width="100%";g.style.height="100%";g.style.zIndex="9997";
+  }
+}
+window.addEventListener("resize",checkRotate904);
+checkRotate904();
+</script>
+<!-- END JOINED CODE --></body></html>
